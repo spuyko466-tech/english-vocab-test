@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -183,7 +182,7 @@ button:disabled{opacity:.45;cursor:default}
   <span id="questionCountLabel"></span>
  </div>
  <div class="quiz-actions">
-  <button class="secondary danger" id="interruptButton">中断</button>
+  <button type="button" class="secondary danger" id="interruptButton">中断</button>
   <div style="text-align:right;align-self:center;font-size:.85rem;color:var(--muted)" id="scoreLive">正解 0</div>
  </div>
  <div class="top" style="margin-top:16px">
@@ -448,8 +447,9 @@ function start(){
  order=shuffle(pool).slice(0,prefs.count);
  pos=0;score=0;results=[];currentKey=null;
 
- hpMax=Math.max(1,Math.min(order.length-1,10));
- hp=Math.min(prefs.initialHp,hpMax);
+ // 初期HPを最大HPとして設定し、分母と開始時のHPを一致させる
+ hpMax=Math.max(1,Math.min(prefs.initialHp,order.length-1,10));
+ hp=hpMax;
 
  showScreen('quiz');
  $('modeBadge').textContent=(prefs.mode==='en-ja'?'英 → 日':'日 → 英')+' / '+{
@@ -461,7 +461,6 @@ function start(){
 }
 
 function updateHpDisplay(){
- // 表示する❤️の個数は現在のHPと一致させる
  $('hpDisplay').textContent=prefs.hpEnabled?
   `HP ${hp}/${hpMax} `+'❤️'.repeat(hp):'';
 }
@@ -658,12 +657,35 @@ function finish(hpEnded=false){
  });
 }
 
-$('interruptButton').onclick=()=>{
- if(!confirm('テストを中断してホームに戻りますか\nここまでの結果は保存されません'))return;
+// 中断処理：確認画面を表示せず、タイマーを解除してホームへ戻る
+function interruptQuiz(){
  clearAdvanceTimer();
- order=[];results=[];pos=0;score=0;currentKey=null;
+
+ order=[];
+ results=[];
+ pos=0;
+ score=0;
+ currentKey=null;
+ answered=false;
+
+ hp=3;
+ hpMax=3;
+
+ $('answers').innerHTML='';
+ $('feedback').className='feedback hidden';
+ $('answerMark').className='answer-mark hidden';
+ $('answerMark').textContent='';
+ $('next').classList.add('hidden');
+ $('autoNote').classList.add('hidden');
+ $('fill').style.width='0%';
+
  showScreen('home');
-};
+}
+
+$('interruptButton').addEventListener('click',function(e){
+ e.preventDefault();
+ interruptQuiz();
+});
 
 $('mode').onchange=()=>{
  prefs.mode=$('mode').value;savePrefs();
