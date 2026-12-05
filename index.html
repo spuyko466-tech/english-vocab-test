@@ -124,8 +124,9 @@ button:disabled{opacity:.45;cursor:default}
 
  <div class="settings-section">
   <h2>テストの進行設定</h2>
-  <label class="checkline"><input type="checkbox" id="autoAdvance" checked> 正解・不正解のあと自動で次の問題へ進む</label>
-  <p class="form-note">オンにすると、回答後約0.5秒で次の問題へ進みます</p>
+  <label class="checkline"><input type="checkbox" id="autoAdvanceCorrect" checked> 正解したとき自動で次の問題へ進む</label>
+  <label class="checkline"><input type="checkbox" id="autoAdvanceWrong"> 不正解のとき自動で次の問題へ進む</label>
+  <p class="form-note">オンにすると、回答後約0.5秒で次の問題へ進みます<br>オフの場合は「次の問題へ」ボタンを押して進みます</p>
  </div>
 
  <div class="settings-section">
@@ -307,7 +308,9 @@ const COOKIE='englishVocabTestPrefs';
 
 let prefs={
  mode:'en-ja',count:20,weak:[],scope:'exam',
- myWords:[],weakOnly:false,autoAdvance:true,hpEnabled:false,initialHp:3
+ myWords:[],weakOnly:false,
+ autoAdvanceCorrect:true,autoAdvanceWrong:false,
+ hpEnabled:false,initialHp:3
 };
 let order=[],pos=0,score=0,results=[],currentKey=null,answered=false;
 let wordListFilter='all',editingId=null;
@@ -337,7 +340,13 @@ function loadPrefs(){
   prefs.count=Number.isInteger(Number(v.count))&&Number(v.count)>0?Number(v.count):20;
   prefs.scope=['exam','all','my'].includes(v.scope)?v.scope:'exam';
   prefs.weakOnly=v.weakOnly===true;
-  prefs.autoAdvance=v.autoAdvance!==false;
+
+  // 旧設定のautoAdvanceは正解時の設定として引き継ぐ
+  prefs.autoAdvanceCorrect=typeof v.autoAdvanceCorrect==='boolean'?
+   v.autoAdvanceCorrect:v.autoAdvance!==false;
+  prefs.autoAdvanceWrong=typeof v.autoAdvanceWrong==='boolean'?
+   v.autoAdvanceWrong:false;
+
   prefs.hpEnabled=v.hpEnabled===true;
   prefs.initialHp=Number.isInteger(Number(v.initialHp))&&Number(v.initialHp)>=1?
    Math.min(10,Number(v.initialHp)):3;
@@ -384,7 +393,8 @@ function syncSettings(){
  $('weakOnly').disabled=prefs.weak.length===0;
  if(!prefs.weak.length)prefs.weakOnly=false;
 
- $('autoAdvance').checked=prefs.autoAdvance;
+ $('autoAdvanceCorrect').checked=prefs.autoAdvanceCorrect;
+ $('autoAdvanceWrong').checked=prefs.autoAdvanceWrong;
  $('hpEnabled').checked=prefs.hpEnabled;
  $('initialHp').value=String(prefs.initialHp);
 
@@ -413,7 +423,8 @@ function start(){
  prefs.mode=$('mode').value;
  prefs.scope=$('scope').value;
  prefs.weakOnly=$('weakOnly').checked;
- prefs.autoAdvance=$('autoAdvance').checked;
+ prefs.autoAdvanceCorrect=$('autoAdvanceCorrect').checked;
+ prefs.autoAdvanceWrong=$('autoAdvanceWrong').checked;
  prefs.hpEnabled=$('hpEnabled').checked;
 
  const requestedHp=Math.trunc(Number($('initialHp').value));
@@ -450,8 +461,9 @@ function start(){
 }
 
 function updateHpDisplay(){
+ // 表示する❤️の個数は現在のHPと一致させる
  $('hpDisplay').textContent=prefs.hpEnabled?
-  `HP ${hp}/${hpMax} `+'❤️'.repeat(hp)+'🖤'.repeat(Math.max(0,hpMax-hp)):'';
+  `HP ${hp}/${hpMax} `+'❤️'.repeat(hp):'';
 }
 
 function render(){
@@ -591,7 +603,11 @@ function choose(label,correct,button,item){
  $('scoreLive').textContent=`正解 ${score}`;
  $('accuracy').textContent=`正答率 ${Math.round(score/results.length*100)}%`;
 
- if(prefs.autoAdvance){
+ // 正解・不正解それぞれの自動遷移設定を確認
+ const shouldAutoAdvance=ok?
+  prefs.autoAdvanceCorrect:prefs.autoAdvanceWrong;
+
+ if(shouldAutoAdvance){
   $('next').classList.add('hidden');
   $('autoNote').textContent=prefs.hpEnabled&&hp===0?
    '約0.5秒後に結果を表示します':'約0.5秒後に次の問題へ進みます';
@@ -663,8 +679,11 @@ $('questionCount').onchange=()=>{
 $('weakOnly').onchange=()=>{
  prefs.weakOnly=$('weakOnly').checked;syncSettings();savePrefs();
 };
-$('autoAdvance').onchange=()=>{
- prefs.autoAdvance=$('autoAdvance').checked;savePrefs();
+$('autoAdvanceCorrect').onchange=()=>{
+ prefs.autoAdvanceCorrect=$('autoAdvanceCorrect').checked;savePrefs();
+};
+$('autoAdvanceWrong').onchange=()=>{
+ prefs.autoAdvanceWrong=$('autoAdvanceWrong').checked;savePrefs();
 };
 $('hpEnabled').onchange=()=>{
  prefs.hpEnabled=$('hpEnabled').checked;savePrefs();
@@ -844,7 +863,9 @@ function createSaveCode(){
   data:{
    mode:prefs.mode,count:prefs.count,scope:prefs.scope,
    weakOnly:prefs.weakOnly,weak:prefs.weak,myWords:prefs.myWords,
-   autoAdvance:prefs.autoAdvance,hpEnabled:prefs.hpEnabled,
+   autoAdvanceCorrect:prefs.autoAdvanceCorrect,
+   autoAdvanceWrong:prefs.autoAdvanceWrong,
+   hpEnabled:prefs.hpEnabled,
    initialHp:prefs.initialHp
   }
  };
@@ -904,6 +925,8 @@ $('importCode').onclick=()=>{
  !Number.isInteger(d.count)||d.count<1||
  typeof d.weakOnly!=='boolean'||
  (d.autoAdvance!==undefined&&typeof d.autoAdvance!=='boolean')||
+ (d.autoAdvanceCorrect!==undefined&&typeof d.autoAdvanceCorrect!=='boolean')||
+ (d.autoAdvanceWrong!==undefined&&typeof d.autoAdvanceWrong!=='boolean')||
  (d.hpEnabled!==undefined&&typeof d.hpEnabled!=='boolean')||
  (d.initialHp!==undefined&&(!Number.isInteger(d.initialHp)||d.initialHp<1||d.initialHp>10))
  ){
@@ -915,7 +938,10 @@ $('importCode').onclick=()=>{
  prefs={
   mode:d.mode,count:d.count,scope:d.scope,
   weakOnly:d.weakOnly,weak:d.weak,myWords:d.myWords,
-  autoAdvance:d.autoAdvance!==false,
+  autoAdvanceCorrect:typeof d.autoAdvanceCorrect==='boolean'?
+   d.autoAdvanceCorrect:d.autoAdvance!==false,
+  autoAdvanceWrong:typeof d.autoAdvanceWrong==='boolean'?
+   d.autoAdvanceWrong:false,
   hpEnabled:d.hpEnabled===true,
   initialHp:d.initialHp||3
  };
