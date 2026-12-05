@@ -16,7 +16,7 @@ h1{font-size:1.5rem;margin:0}
 h2{font-size:1.1rem}
 .sub{color:var(--muted);line-height:1.7;margin:10px 0 22px}
 .titlebar{background:#dedede;border-radius:12px;padding:15px;text-align:center;margin-bottom:16px}
-.titlebar h1{font-size:1.8rem}
+.titlebar h1{font-size:1.7rem}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pill{background:#eeeaff;color:var(--accent);border-radius:99px;padding:6px 11px;font-size:.8rem;font-weight:700}
 button,select,input,textarea{font:inherit}
@@ -85,15 +85,15 @@ button:disabled{opacity:.45;cursor:default}
 <section class="panel" id="home">
  <div class="titlebar"><h1>英単語テスト</h1></div>
  <div style="text-align:center">
-  <p class="sub">英単語の意味を4択で答えよう！<br>自分のペースで挑戦してみよう</p>
-  <button class="primary" id="startButton">テストを始める →</button>
+  <p class="sub">英単語の意味を4択で答えましょう<br>自分のペースで挑戦しましょう</p>
+  <button class="primary" id="startButton">テストを始める</button>
   <button class="secondary" id="openWordList">単語一覧</button>
   <button class="secondary" id="openSettings">設定</button>
  </div>
 </section>
 
 <section class="panel hidden" id="settingsScreen">
- <button class="secondary back-button" id="settingsHome">← ホームに戻る</button>
+ <button class="secondary back-button" id="settingsHome">ホームに戻る</button>
  <div class="titlebar"><h1>設定</h1></div>
  <div class="settings-section">
   <h2>出題設定</h2>
@@ -116,81 +116,76 @@ button:disabled{opacity:.45;cursor:default}
  </div>
  <div class="settings-section">
   <h2>データの引き継ぎ</h2>
-  <p class="form-note">セーブコードを使えば、別の端末にも単語帳や設定を引き継げるよ。</p>
+  <p class="form-note">セーブコードを使うと、別の端末にも単語帳や設定を引き継げます</p>
   <button class="primary" id="exportCode">セーブコードを出力</button>
   <label for="saveCodeOutput">出力されたセーブコード</label>
   <textarea class="save-code" id="saveCodeOutput" readonly placeholder="ここにセーブコードが表示されます"></textarea>
   <button class="secondary" id="copyCode">コードをコピー</button>
   <h2 style="margin-top:25px">セーブコードの入力</h2>
-  <textarea class="save-code" id="saveCodeInput" placeholder="セーブコードを貼り付け"></textarea>
+  <textarea class="save-code" id="saveCodeInput" placeholder="セーブコードを貼り付けてください"></textarea>
   <button class="primary" id="importCode">セーブコードから復元</button>
-  <p class="form-note">※復元すると現在の単語帳・苦手単語・設定が上書きされるよ。</p>
+  <p class="form-note">※復元すると現在の単語帳・苦手単語・設定が上書きされます</p>
  </div>
 </section>
 
 <section class="panel hidden" id="wordListScreen">
- <button class="secondary back-button" id="wordListHome">← ホームに戻る</button>
- <div class="top">
-  <h1>単語一覧</h1>
-  <span class="pill" id="listCount">70語</span>
- </div>
- <p class="sub">単語の確認・苦手登録・編集ができるよ</p>
+ <button class="secondary back-button" id="wordListHome">ホームに戻る</button>
+ <div class="titlebar"><h1>単語一覧</h1></div>
+ <div class="top"><span class="pill" id="listCount">70語</span></div>
+ <p class="sub">単語の確認・苦手登録・編集ができます</p>
  <input class="wordlist-search" id="wordSearch" type="search" placeholder="単語・意味を検索">
  <div class="wordlist-tools">
   <button id="showAllWords" class="active">すべて</button>
-  <button id="showWeakWords">★ 苦手単語のみ</button>
+  <button id="showWeakWords">苦手単語のみ</button>
   <button id="showExamWords">学年末試験範囲</button>
   <button id="showMyWords">マイ単語帳</button>
  </div>
  <div id="wordList" class="wordlist"></div>
-
  <div class="add-form hidden" id="addForm">
   <h2 id="formTitle">マイ単語帳に追加</h2>
   <label for="newEnglish">英語</label>
   <input id="newEnglish" type="text" placeholder="例：architecture">
   <label for="newJapanese">日本語</label>
   <input id="newJapanese" type="text" placeholder="例：建築・建築学">
-  <button class="primary" id="addWordButton">＋ 単語を追加</button>
+  <button class="primary" id="addWordButton">単語を追加</button>
   <button class="secondary hidden" id="cancelEdit">編集をキャンセル</button>
  </div>
 </section>
 
 <section class="panel hidden" id="quiz">
+ <div class="titlebar"><h1>単語テスト</h1></div>
  <div class="top">
-  <h1>単語テスト</h1>
   <span class="pill" id="modeBadge"></span>
+  <span id="questionCountLabel"></span>
  </div>
  <div class="quiz-actions">
   <button class="secondary danger" id="interruptButton">中断</button>
-  <div style="text-align:right;align-self:center;font-size:.85rem;color:var(--muted)" id="questionCountLabel"></div>
+  <div style="text-align:right;align-self:center;font-size:.85rem;color:var(--muted)" id="scoreLive">正解 0</div>
  </div>
- <div class="top" style="margin-top:16px">
-  <b id="counter"></b>
-  <span id="scoreLive">正解 0</span>
- </div>
+ <div class="top" style="margin-top:16px"><b id="counter"></b></div>
  <div class="track"><div class="fill" id="fill"></div></div>
  <div class="word">
   <small id="promptLabel"></small>
   <strong id="prompt"></strong>
-  <div id="weakTag" class="weak-tag hidden">★ 苦手単語</div>
+  <div id="weakTag" class="weak-tag hidden">苦手単語</div>
  </div>
- <button class="weak-toggle" id="weakToggle">☆ 苦手単語に登録</button>
+ <button class="weak-toggle" id="weakToggle">苦手単語に登録</button>
  <div class="answers" id="answers"></div>
  <div id="feedback" class="feedback hidden" aria-live="polite"></div>
- <button id="next" class="primary hidden">次の問題へ →</button>
+ <button id="next" class="primary hidden">次の問題へ</button>
  <div class="meta">
   <span id="accuracy">正答率 —</span>
-  <span>全問終了後に復習できるよ</span>
+  <span>全問終了後に復習できます</span>
  </div>
 </section>
 
 <section class="panel hidden" id="result">
+ <div class="titlebar"><h1>テスト結果</h1></div>
  <div class="result">
-  <h1>RESULT</h1>
   <div class="score" id="finalScore"></div>
   <p id="comment"></p>
  </div>
- <button class="primary" id="retry">同じ設定でもう一度挑戦する ↻</button>
+ <button class="primary" id="retry">同じ設定でもう一度挑戦</button>
  <button class="secondary" id="homeButton">ホームに戻る</button>
  <div class="review">
   <h2>全問題の振り返り</h2>
@@ -278,7 +273,6 @@ const $=id=>document.getElementById(id);
 const STORAGE='englishVocabTestDataV3';
 const OLD_STORAGE='englishVocabTestDataV2';
 const COOKIE='englishVocabTestPrefs';
-
 let prefs={mode:'en-ja',count:20,weak:[],scope:'exam',myWords:[],weakOnly:false};
 let order=[],pos=0,score=0,results=[],currentKey=null,answered=false;
 let wordListFilter='all',editingId=null;
@@ -286,10 +280,8 @@ let wordListFilter='all',editingId=null;
 function savePrefs(){
  try{
   localStorage.setItem(STORAGE,JSON.stringify(prefs));
-  document.cookie=COOKIE+'='+encodeURIComponent(JSON.stringify({
-   mode:prefs.mode,count:prefs.count,weak:prefs.weak
-  }))+'; Max-Age=31536000; Path=/; SameSite=Lax';
- }catch(e){alert('データを保存できませんでした。')}
+  document.cookie=COOKIE+'='+encodeURIComponent(JSON.stringify({mode:prefs.mode,count:prefs.count,weak:prefs.weak}))+'; Max-Age=31536000; Path=/; SameSite=Lax';
+ }catch(e){alert('データを保存できませんでした')}
 }
 
 function loadPrefs(){
@@ -307,9 +299,7 @@ function loadPrefs(){
   prefs.count=Number.isInteger(Number(v.count))&&Number(v.count)>0?Number(v.count):20;
   prefs.scope=['exam','all','my'].includes(v.scope)?v.scope:'exam';
   prefs.weakOnly=v.weakOnly===true;
-  prefs.myWords=Array.isArray(v.myWords)?v.myWords.filter(w=>
-   w&&typeof w.id==='string'&&typeof w.en==='string'&&typeof w.ja==='string'
-  ):[];
+  prefs.myWords=Array.isArray(v.myWords)?v.myWords.filter(w=>w&&typeof w.id==='string'&&typeof w.en==='string'&&typeof w.ja==='string'):[];
   prefs.weak=Array.isArray(v.weak)?v.weak.filter(k=>
    (Number.isInteger(k)&&k>=0&&k<data.length)||
    (typeof k==='string'&&k.startsWith('my:')&&prefs.myWords.some(w=>'my:'+w.id===k))
@@ -357,40 +347,24 @@ function syncSettings(){
 }
 
 function showScreen(id){
- ['home','settingsScreen','wordListScreen','quiz','result'].forEach(x=>
-  $(x).classList.toggle('hidden',x!==id)
- );
+ ['home','settingsScreen','wordListScreen','quiz','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
 }
 
 function start(){
- // 設定画面の入力値を開始時に直接読み取る
  prefs.mode=$('mode').value;
  prefs.scope=$('scope').value;
  prefs.weakOnly=$('weakOnly').checked;
  const pool=getPool();
-
- if(!pool.length){
-  alert('選択した範囲に出題できる単語がありません。');
-  return;
- }
-
+ if(!pool.length){alert('選択した範囲に出題できる単語がありません');return}
  const requested=Math.trunc(Number($('questionCount').value));
- if(!Number.isFinite(requested)||requested<1){
-  alert('問題数は1以上の整数を入力してください。');
-  return;
- }
-
- // 指定した問題数と実際の出題数を一致させる
+ if(!Number.isFinite(requested)||requested<1){alert('問題数は1以上の整数を入力してください');return}
  prefs.count=Math.min(requested,pool.length);
  $('questionCount').value=String(prefs.count);
  savePrefs();
-
  order=shuffle(pool).slice(0,prefs.count);
  pos=0;score=0;results=[];currentKey=null;
  showScreen('quiz');
-
- $('modeBadge').textContent=(prefs.mode==='en-ja'?'英 → 日':'日 → 英')+
-  ' / '+{exam:'学年末試験範囲',all:'すべて',my:'マイ単語帳'}[prefs.scope];
+ $('modeBadge').textContent=(prefs.mode==='en-ja'?'英 → 日':'日 → 英')+' / '+{exam:'学年末試験範囲',all:'すべて',my:'マイ単語帳'}[prefs.scope];
  $('questionCountLabel').textContent=`全${order.length}問`;
  render();
 }
@@ -400,28 +374,39 @@ function render(){
  currentKey=order[pos];
  const item=getItem(currentKey);
  if(!item)return;
-
  const en=prefs.mode==='en-ja';
  $('counter').textContent=`${pos+1} / ${order.length}`;
  $('scoreLive').textContent=`正解 ${score}`;
  $('fill').style.width=`${pos/order.length*100}%`;
  $('promptLabel').textContent=en?'この英単語の意味は？':'この日本語の英語は？';
  $('prompt').textContent=en?item[0]:item[1];
-
  updateWeakButton();
  $('feedback').className='feedback hidden';
  $('next').classList.add('hidden');
 
  const correct=en?item[1]:item[0];
- const wrong=[];
- shuffle(order.filter(k=>k!==currentKey)).forEach(k=>{
+
+ // 選択肢は出題範囲や問題数と独立して、全単語から4個作成
+ // マイ単語帳からの出題でも学年末試験範囲の単語を誤答候補に含める
+ const allKeys=[
+  ...data.map((_,i)=>i),
+  ...prefs.myWords.map(w=>'my:'+w.id)
+ ];
+ const distractors=[];
+ const candidates=shuffle(allKeys.filter(k=>k!==currentKey));
+
+ for(const k of candidates){
   const x=getItem(k);
-  if(!x)return;
+  if(!x)continue;
   const value=en?x[1]:x[0];
-  if(value!==correct&&!wrong.includes(value)&&wrong.length<3)wrong.push(value);
- });
- const options=shuffle([correct,...wrong]);
+  if(value===correct||distractors.includes(value))continue;
+  distractors.push(value);
+  if(distractors.length===3)break;
+ }
+
+ const options=shuffle([correct,...distractors]);
  $('answers').innerHTML='';
+
  options.forEach((label,i)=>{
   const b=document.createElement('button');
   b.className='answer';
@@ -437,7 +422,7 @@ function render(){
 
 function updateWeakButton(){
  const marked=prefs.weak.includes(currentKey);
- $('weakToggle').textContent=marked?'★ 苦手単語から解除':'☆ 苦手単語に登録';
+ $('weakToggle').textContent=marked?'苦手単語から解除':'苦手単語に登録';
  $('weakToggle').classList.toggle('active',marked);
  $('weakTag').classList.toggle('hidden',!marked);
 }
@@ -469,8 +454,8 @@ function choose(label,correct,button,item){
  });
  if(!ok)button.classList.add('wrong');
  $('feedback').className='feedback '+(ok?'good':'bad');
- $('feedback').textContent=ok?'正解！ 🎉':'不正解！ 正解：'+correct;
- $('next').textContent=pos===order.length-1?'結果を見る':'次の問題へ →';
+ $('feedback').textContent=ok?'正解です':'不正解です　正解：'+correct;
+ $('next').textContent=pos===order.length-1?'結果を見る':'次の問題へ';
  $('next').classList.remove('hidden');
  $('scoreLive').textContent=`正解 ${score}`;
 }
@@ -481,28 +466,25 @@ function finish(){
  showScreen('result');
  $('finalScore').textContent=`${score} / ${order.length}`;
  const rate=score/order.length;
- $('comment').textContent=rate===1?'全問正解！完璧！ 🏆':
-  rate>=.8?'かなりいい感じ！🔥':rate>=.6?'あと少し！復習して再挑戦！':'ここから覚えていこう！📚';
+ $('comment').textContent=rate===1?'全問正解です':rate>=.8?'とてもよくできました':rate>=.6?'あと少しです　復習して再挑戦しましょう':'ここから少しずつ覚えていきましょう';
  $('reviewList').innerHTML='';
  results.forEach(r=>{
   const d=document.createElement('details');
   if(!r.ok)d.open=true;
   const s=document.createElement('summary');
-  s.textContent=(r.ok?'✅ ':'❌ ')+r.word+' — '+r.meaning+(prefs.weak.includes(r.key)?' ★':'');
+  s.textContent=(r.ok?'正解 ':'不正解 ')+r.word+' — '+r.meaning+(prefs.weak.includes(r.key)?' ★':'');
   const p=document.createElement('p');
-  p.textContent=r.ok?'正解！':'あなたの回答：'+r.chosen;
+  p.textContent=r.ok?'正解です':'あなたの回答：'+r.chosen;
   d.append(s,p);$('reviewList').appendChild(d);
  });
 }
 
-// 中断
 $('interruptButton').onclick=()=>{
- if(!confirm('テストを中断してホームに戻りますか？\nここまでの結果は保存されません。'))return;
+ if(!confirm('テストを中断してホームに戻りますか\nここまでの結果は保存されません'))return;
  order=[];results=[];pos=0;score=0;currentKey=null;
  showScreen('home');
 };
 
-// 設定
 $('mode').onchange=()=>{prefs.mode=$('mode').value;savePrefs()};
 $('scope').onchange=()=>{prefs.scope=$('scope').value;syncSettings();savePrefs()};
 $('questionCount').onchange=()=>{
@@ -518,7 +500,6 @@ $('openSettings').onclick=()=>{syncSettings();showScreen('settingsScreen')};
 $('settingsHome').onclick=()=>showScreen('home');
 $('homeButton').onclick=()=>showScreen('home');
 
-// 単語一覧
 function getListItems(){
  let items=data.map((w,i)=>({key:i,en:w[0],ja:w[1],type:'exam'}));
  items=items.concat(prefs.myWords.map(w=>({key:'my:'+w.id,en:w.en,ja:w.ja,type:'my',id:w.id})));
@@ -567,7 +548,6 @@ function setFilter(filter){
  wordListFilter=filter;
  const ids={all:'showAllWords',weak:'showWeakWords',exam:'showExamWords',my:'showMyWords'};
  Object.entries(ids).forEach(([key,id])=>$(id).classList.toggle('active',key===filter));
- // 追加フォームはマイ単語帳タブだけで表示
  $('addForm').classList.toggle('hidden',filter!=='my');
  renderWordList();
 }
@@ -585,19 +565,18 @@ $('showWeakWords').onclick=()=>setFilter('weak');
 $('showExamWords').onclick=()=>setFilter('exam');
 $('showMyWords').onclick=()=>setFilter('my');
 
-// マイ単語帳
 function resetEdit(){
  editingId=null;
  $('newEnglish').value='';$('newJapanese').value='';
  $('formTitle').textContent='マイ単語帳に追加';
- $('addWordButton').textContent='＋ 単語を追加';
+ $('addWordButton').textContent='単語を追加';
  $('cancelEdit').classList.add('hidden');
 }
 
 function addMyWord(){
  const en=$('newEnglish').value.trim();
  const ja=$('newJapanese').value.trim();
- if(!en||!ja){alert('英語と日本語の両方を入力してください。');return}
+ if(!en||!ja){alert('英語と日本語の両方を入力してください');return}
  if(editingId){
   const w=prefs.myWords.find(x=>x.id===editingId);
   if(!w)return;
@@ -607,7 +586,7 @@ function addMyWord(){
   prefs.myWords.push({id,en,ja});
  }
  resetEdit();savePrefs();updateWeak();renderWordList();
- alert('単語を保存しました！');
+ alert('単語を保存しました');
 }
 
 function editMyWord(id){
@@ -624,7 +603,7 @@ function editMyWord(id){
 function deleteMyWord(id){
  const w=prefs.myWords.find(x=>x.id===id);
  if(!w)return;
- if(!confirm('「'+w.en+'」を削除しますか？'))return;
+ if(!confirm('「'+w.en+'」を削除しますか'))return;
  prefs.myWords=prefs.myWords.filter(x=>x.id!==id);
  prefs.weak=prefs.weak.filter(x=>x!=='my:'+id);
  if(editingId===id)resetEdit();
@@ -634,7 +613,6 @@ $('addWordButton').onclick=addMyWord;
 $('cancelEdit').onclick=resetEdit;
 $('newJapanese').onkeydown=e=>{if(e.key==='Enter')addMyWord()};
 
-// セーブコード
 function createSaveCode(){
  const backup={version:1,data:{
   mode:prefs.mode,count:prefs.count,scope:prefs.scope,
@@ -650,39 +628,38 @@ $('exportCode').onclick=()=>{
 
 $('copyCode').onclick=async()=>{
  const code=$('saveCodeOutput').value;
- if(!code){alert('先にセーブコードを出力してください。');return}
+ if(!code){alert('先にセーブコードを出力してください');return}
  try{
   await navigator.clipboard.writeText(code);
-  $('copyCode').textContent='コピーしました！';
+  $('copyCode').textContent='コピーしました';
  }catch(e){
   $('saveCodeOutput').focus();$('saveCodeOutput').select();
-  alert('コードを選択しました。コピーしてください。');
+  alert('コードを選択しました　コピーしてください');
  }
 };
 
 $('importCode').onclick=()=>{
  const code=$('saveCodeInput').value.trim();
- if(!code){alert('セーブコードを入力してください。');return}
+ if(!code){alert('セーブコードを入力してください');return}
  let backup;
  try{
   if(!code.startsWith('EVT1-'))throw new Error();
   backup=JSON.parse(decodeURIComponent(escape(atob(code.slice(5)))));
- }catch(e){alert('セーブコードが正しくありません。');return}
- if(!backup||backup.version!==1||!backup.data){alert('対応していないセーブコードです。');return}
+ }catch(e){alert('セーブコードが正しくありません');return}
+ if(!backup||backup.version!==1||!backup.data){alert('対応していないセーブコードです');return}
  const d=backup.data;
  if(!Array.isArray(d.myWords)||!Array.isArray(d.weak)||
  !d.myWords.every(w=>w&&typeof w.id==='string'&&typeof w.en==='string'&&typeof w.ja==='string')||
- !d.weak.every(k=>(Number.isInteger(k)&&k>=0&&k<data.length)||
- (typeof k==='string'&&k.startsWith('my:')&&d.myWords.some(w=>'my:'+w.id===k)))||
+ !d.weak.every(k=>(Number.isInteger(k)&&k>=0&&k<data.length)||(typeof k==='string'&&k.startsWith('my:')&&d.myWords.some(w=>'my:'+w.id===k)))||
  !['en-ja','ja-en'].includes(d.mode)||!['exam','all','my'].includes(d.scope)||
  !Number.isInteger(d.count)||d.count<1||typeof d.weakOnly!=='boolean'){
-  alert('セーブコードの内容に問題があります。');return;
+  alert('セーブコードの内容に問題があります');return;
  }
- if(!confirm('現在のデータを上書きして復元しますか？'))return;
+ if(!confirm('現在のデータを上書きして復元しますか'))return;
  prefs={mode:d.mode,count:d.count,scope:d.scope,weakOnly:d.weakOnly,weak:d.weak,myWords:d.myWords};
  resetEdit();savePrefs();syncSettings();renderWordList();
  $('saveCodeInput').value='';$('saveCodeOutput').value='';
- alert('データを復元しました！');
+ alert('データを復元しました');
 };
 
 loadPrefs();
