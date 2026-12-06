@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -30,12 +29,17 @@ button:disabled{opacity:.45;cursor:default}
 .settings-section h2{margin:0 0 12px}
 .settings-section label,.add-form label{display:block;font-weight:700;margin:14px 0 8px}
 .settings-section select,.settings-section input[type=number],.add-form input{width:100%;padding:13px;border:1px solid #dfe2eb;border-radius:11px;background:white}
+.setting-box{background:white;border:1px solid #e2e0f2;border-radius:12px;padding:13px;margin-top:14px}
+.setting-box label{margin-top:0!important}
 .checkline{display:flex!important;align-items:center;gap:9px;font-weight:600!important}
 .checkline input{width:18px;height:18px;accent-color:var(--accent)}
 .weak-count,.scope-note,.form-note{font-size:.85rem;color:var(--muted);margin-top:8px;line-height:1.6}
 .wordlist-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .wordlist-tools button{padding:11px 5px;background:white;border:1px solid #dfe2eb;border-radius:10px;font-weight:700;color:var(--ink)}
 .wordlist-tools button.active{background:#eeeaff;border-color:var(--accent);color:var(--accent)}
+.category-tools{grid-template-columns:1fr 1fr}
+.status-tools{grid-template-columns:repeat(2,1fr);margin-top:8px}
+.filter-heading{font-size:.85rem;font-weight:700;color:var(--muted);margin:16px 0 6px}
 .wordlist-search,.save-code{width:100%;padding:12px;border:1px solid #dfe2eb;border-radius:11px;background:white}
 .wordlist{margin-top:15px}
 .word-row{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid #eceef3}
@@ -87,7 +91,14 @@ button:disabled{opacity:.45;cursor:default}
 .answer-mark.good{color:var(--good)}
 .answer-mark.bad{color:var(--bad)}
 @keyframes markPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-@media(max-width:480px){body{padding:10px}.panel{padding:17px}.word strong{font-size:1.65rem}.word-actions{flex-direction:column}.meta{font-size:.75rem}.answer-mark{font-size:5rem}}
+@media(max-width:480px){
+ body{padding:10px}
+ .panel{padding:17px}
+ .word strong{font-size:1.65rem}
+ .word-actions{flex-direction:column}
+ .meta{font-size:.75rem}
+ .answer-mark{font-size:5rem}
+}
 </style>
 </head>
 <body>
@@ -109,31 +120,36 @@ button:disabled{opacity:.45;cursor:default}
 
  <div class="settings-section">
   <h2>出題設定</h2>
+
   <label for="mode">出題モード</label>
   <select id="mode">
    <option value="en-ja">英 → 日</option>
    <option value="ja-en">日 → 英</option>
   </select>
 
-  <label for="scope">出題範囲</label>
-  <select id="scope">
-   <option value="exam">学年末試験範囲</option>
-   <option value="all">すべて</option>
-   <option value="my">マイ単語帳</option>
-  </select>
-  <div class="scope-note" id="scopeNote"></div>
+  <div class="setting-box">
+   <label for="scope">出題範囲</label>
+   <select id="scope">
+    <option value="exam">学年末試験範囲</option>
+    <option value="all">すべて</option>
+    <option value="my">マイ単語帳</option>
+   </select>
+   <div class="scope-note" id="scopeNote"></div>
+  </div>
+
+  <div class="setting-box">
+   <label for="statusFilter">ステータス</label>
+   <select id="statusFilter">
+    <option value="all">すべて</option>
+    <option value="unseen">未出題</option>
+    <option value="weak">苦手単語</option>
+    <option value="ok">OK</option>
+   </select>
+   <div class="weak-count" id="statusCount"></div>
+  </div>
 
   <label for="questionCount">1回あたりの問題数</label>
   <input id="questionCount" type="number" min="1" max="1000" value="20">
-
-  <label for="statusFilter">出題するステータス</label>
-  <select id="statusFilter">
-   <option value="all">すべて</option>
-   <option value="unseen">未出題</option>
-   <option value="weak">苦手単語</option>
-   <option value="ok">OK</option>
-  </select>
-  <div class="weak-count" id="statusCount"></div>
  </div>
 
  <div class="settings-section">
@@ -173,14 +189,24 @@ button:disabled{opacity:.45;cursor:default}
  <div class="top"><span class="pill" id="listCount">70語</span></div>
  <p class="sub">単語の確認・ステータス確認・編集ができます</p>
  <input class="wordlist-search" id="wordSearch" type="search" placeholder="単語・意味を検索">
- <div class="wordlist-tools">
+
+ <div class="filter-heading">カテゴリ</div>
+ <div class="wordlist-tools category-tools">
   <button id="showAllWords" class="active">すべて</button>
-  <button id="showWeakWords">苦手単語</button>
-  <button id="showUnseenWords">未出題</button>
-  <button id="showOkWords">OK</button>
   <button id="showExamWords">学年末試験範囲</button>
   <button id="showMyWords">マイ単語帳</button>
  </div>
+
+ <div id="statusTools" class="hidden">
+  <div class="filter-heading">ステータス</div>
+  <div class="wordlist-tools status-tools">
+   <button id="showAllStatuses" class="active">すべて</button>
+   <button id="showOkWords">OK</button>
+   <button id="showWeakWords">苦手単語</button>
+   <button id="showUnseenWords">未出題</button>
+  </div>
+ </div>
+
  <div id="wordList" class="wordlist"></div>
 
  <div class="add-form hidden" id="addForm">
@@ -331,7 +357,9 @@ let prefs={
 };
 
 let order=[],pos=0,score=0,results=[],currentKey=null,answered=false;
-let wordListFilter='all',editingId=null;
+let wordListScope='all';
+let wordListStatus='all';
+let editingId=null;
 let hp=3,hpMax=3,advanceTimer=null;
 
 function savePrefs(){
@@ -388,7 +416,6 @@ function loadPrefs(){
    (typeof k==='string'&&k.startsWith('my:')&&prefs.myWords.some(w=>'my:'+w.id===k))
   ):[];
 
-  // 旧データで苦手登録されている単語は出題済みとして扱う
   prefs.weak.forEach(k=>{
    if(!prefs.seen.includes(k))prefs.seen.push(k);
   });
@@ -451,7 +478,6 @@ function syncSettings(){
  const count=getPool().length;
  $('scopeNote').textContent=`出題可能な単語：${count}語`;
 
- const unseen=prefs.seen.length;
  const weak=prefs.weak.length;
  $('statusCount').textContent=
   `未出題：${getAllKeys().filter(k=>getStatus(k)==='unseen').length}語 ／ 苦手単語：${weak}語 ／ OK：${getAllKeys().filter(k=>getStatus(k)==='ok').length}語`;
@@ -640,7 +666,6 @@ function choose(label,correct,button,item){
  answered=true;
  const ok=label===correct;
 
- // 回答した単語を出題済みにする
  if(!prefs.seen.includes(currentKey)){
   prefs.seen.push(currentKey);
  }
@@ -820,11 +845,14 @@ function getListItems(){
   key:'my:'+w.id,en:w.en,ja:w.ja,type:'my',id:w.id
  })));
 
- if(wordListFilter==='weak')items=items.filter(w=>getStatus(w.key)==='weak');
- if(wordListFilter==='unseen')items=items.filter(w=>getStatus(w.key)==='unseen');
- if(wordListFilter==='ok')items=items.filter(w=>getStatus(w.key)==='ok');
- if(wordListFilter==='exam')items=items.filter(w=>w.type==='exam');
- if(wordListFilter==='my')items=items.filter(w=>w.type==='my');
+ // 先にカテゴリで絞り込む
+ if(wordListScope==='exam')items=items.filter(w=>w.type==='exam');
+ if(wordListScope==='my')items=items.filter(w=>w.type==='my');
+
+ // 次にステータスで絞り込む
+ if(wordListStatus!=='all'){
+  items=items.filter(w=>getStatus(w.key)===wordListStatus);
+ }
 
  return items;
 }
@@ -903,41 +931,85 @@ function renderWordList(){
  });
 }
 
-function setFilter(filter){
- wordListFilter=filter;
+function setListScope(scope){
+ wordListScope=scope;
+ wordListStatus='all';
 
- const ids={
+ // カテゴリの選択状態
+ const categoryIds={
   all:'showAllWords',
-  weak:'showWeakWords',
-  unseen:'showUnseenWords',
-  ok:'showOkWords',
   exam:'showExamWords',
   my:'showMyWords'
  };
 
- Object.entries(ids).forEach(([key,id])=>
-  $(id).classList.toggle('active',key===filter)
- );
+ Object.entries(categoryIds).forEach(([key,id])=>{
+  $(id).classList.toggle('active',key===scope);
+ });
 
- $('addForm').classList.toggle('hidden',filter!=='my');
+ // ステータス欄を表示
+ $('statusTools').classList.remove('hidden');
+
+ // ステータスは「すべて」に戻す
+ setListStatus('all');
+
+ // マイ単語帳を選んだ場合のみ追加フォームを表示
+ $('addForm').classList.toggle('hidden',scope!=='my');
+
+ renderWordList();
+}
+
+function setListStatus(status){
+ wordListStatus=status;
+
+ const statusIds={
+  all:'showAllStatuses',
+  ok:'showOkWords',
+  weak:'showWeakWords',
+  unseen:'showUnseenWords'
+ };
+
+ Object.entries(statusIds).forEach(([key,id])=>{
+  $(id).classList.toggle('active',key===status);
+ });
+
  renderWordList();
 }
 
 function showWordList(){
  $('wordSearch').value='';
- setFilter('all');
+ wordListScope='all';
+ wordListStatus='all';
+
+ // 初期状態はカテゴリだけを表示
+ $('statusTools').classList.add('hidden');
+
+ $('showAllWords').classList.add('active');
+ $('showExamWords').classList.remove('active');
+ $('showMyWords').classList.remove('active');
+
+ $('showAllStatuses').classList.add('active');
+ $('showOkWords').classList.remove('active');
+ $('showWeakWords').classList.remove('active');
+ $('showUnseenWords').classList.remove('active');
+
+ $('addForm').classList.add('hidden');
+
+ renderWordList();
  showScreen('wordListScreen');
 }
 
 $('openWordList').onclick=showWordList;
 $('wordListHome').onclick=()=>showScreen('home');
 $('wordSearch').oninput=renderWordList;
-$('showAllWords').onclick=()=>setFilter('all');
-$('showWeakWords').onclick=()=>setFilter('weak');
-$('showUnseenWords').onclick=()=>setFilter('unseen');
-$('showOkWords').onclick=()=>setFilter('ok');
-$('showExamWords').onclick=()=>setFilter('exam');
-$('showMyWords').onclick=()=>setFilter('my');
+
+$('showAllWords').onclick=()=>setListScope('all');
+$('showExamWords').onclick=()=>setListScope('exam');
+$('showMyWords').onclick=()=>setListScope('my');
+
+$('showAllStatuses').onclick=()=>setListStatus('all');
+$('showOkWords').onclick=()=>setListStatus('ok');
+$('showWeakWords').onclick=()=>setListStatus('weak');
+$('showUnseenWords').onclick=()=>setListStatus('unseen');
 
 function resetEdit(){
  editingId=null;
