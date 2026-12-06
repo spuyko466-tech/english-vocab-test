@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -42,6 +41,10 @@ button:disabled{opacity:.45;cursor:default}
 .status-tools{grid-template-columns:repeat(2,1fr);margin-top:8px}
 .filter-heading{font-size:.85rem;font-weight:700;color:var(--muted);margin:16px 0 6px}
 .wordlist-search,.save-code{width:100%;padding:12px;border:1px solid #dfe2eb;border-radius:11px;background:white}
+.wordlist-select{width:100%;padding:12px;border:1px solid #dfe2eb;border-radius:11px;background:white}
+.wordlist-option{background:#f5f4ff;border-radius:12px;padding:12px;margin-top:12px}
+.wordlist-option label{display:block;font-weight:700;margin-bottom:7px}
+.wordlist-option .checkline{margin:12px 0 0}
 .wordlist{margin-top:15px}
 .word-row{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid #eceef3}
 .word-text{flex:1;min-width:0}
@@ -86,6 +89,8 @@ button:disabled{opacity:.45;cursor:default}
 .quiz-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .quiz-actions button{margin-top:12px}
 .hp-display{font-size:1.05rem;font-weight:800;color:#d34b61;letter-spacing:1px}
+.timer-display{font-size:1.05rem;font-weight:800;color:var(--accent)}
+.timer-display.expiring{color:var(--bad)}
 .next-top{margin:10px 0 14px}
 .auto-note{font-size:.8rem;color:var(--muted);text-align:center;margin:6px 0}
 .answer-mark{font-size:5.5rem;font-weight:900;text-align:center;line-height:1.2;margin:12px 0;animation:markPop .25s ease-out}
@@ -161,6 +166,14 @@ button:disabled{opacity:.45;cursor:default}
  </div>
 
  <div class="settings-section">
+  <h2>制限時間設定</h2>
+  <label class="checkline"><input type="checkbox" id="timeLimitEnabled"> 制限時間を有効にする</label>
+  <label for="timeLimitSeconds">1問あたりの制限時間（秒）</label>
+  <input id="timeLimitSeconds" type="number" inputmode="numeric" min="1" max="60" value="10">
+  <p class="form-note">制限時間を過ぎると不正解として扱われ、自動的に次の問題へ進みます</p>
+ </div>
+
+ <div class="settings-section">
   <h2>HP設定</h2>
   <label class="checkline"><input type="checkbox" id="hpEnabled"> HP機能を有効にする</label>
   <label for="initialHp">初期HP</label>
@@ -206,6 +219,16 @@ button:disabled{opacity:.45;cursor:default}
   </div>
  </div>
 
+ <div class="wordlist-option">
+  <label for="wordSort">単語の並び順</label>
+  <select id="wordSort" class="wordlist-select">
+   <option value="added">追加順</option>
+   <option value="az">A→Z順</option>
+   <option value="reverse">逆順</option>
+  </select>
+  <label class="checkline"><input type="checkbox" id="showJapanese" checked> 日本語を表示する</label>
+ </div>
+
  <div id="wordList" class="wordlist"></div>
 
  <div class="add-form hidden" id="addForm">
@@ -231,7 +254,10 @@ button:disabled{opacity:.45;cursor:default}
  </div>
  <div class="top" style="margin-top:16px">
   <b id="counter"></b>
-  <span id="hpDisplay" class="hp-display hidden"></span>
+  <div style="display:flex;align-items:center;gap:12px">
+   <span id="timerDisplay" class="timer-display hidden"></span>
+   <span id="hpDisplay" class="hp-display hidden"></span>
+  </div>
  </div>
  <div class="track"><div class="fill" id="fill"></div></div>
  <button id="next" class="primary next-top hidden">次の問題へ</button>
@@ -352,7 +378,9 @@ let prefs={
  mode:'en-ja',count:10,weak:[],seen:[],scope:'exam',
  myWords:[],statusFilter:'all',
  autoAdvanceCorrect:true,autoAdvanceWrong:false,
- hpEnabled:false,initialHp:3
+ hpEnabled:false,initialHp:3,
+ timeLimitEnabled:false,timeLimitSeconds:10,
+ wordSort:'added',showJapanese:true
 };
 
 let order=[],pos=0,score=0,results=[],currentKey=null,answered=false;
@@ -360,6 +388,7 @@ let wordListScope='all';
 let wordListStatus='all';
 let editingId=null;
 let hp=3,hpMax=3,advanceTimer=null;
+let timerInterval=null,timerRemaining=0;
 
 function savePrefs(){
  try{
@@ -400,6 +429,15 @@ function loadPrefs(){
   prefs.hpEnabled=v.hpEnabled===true;
   prefs.initialHp=Number.isInteger(Number(v.initialHp))&&Number(v.initialHp)>=1?
    Math.min(5,Number(v.initialHp)):3;
+
+  prefs.timeLimitEnabled=v.timeLimitEnabled===true;
+  prefs.timeLimitSeconds=Number.isInteger(Number(v.timeLimitSeconds))&&
+   Number(v.timeLimitSeconds)>=1&&Number(v.timeLimitSeconds)<=60?
+   Number(v.timeLimitSeconds):10;
+
+  prefs.wordSort=['added','az','reverse'].includes(v.wordSort)?
+   v.wordSort:'added';
+  prefs.showJapanese=typeof v.showJapanese==='boolean'?v.showJapanese:true;
 
   prefs.myWords=Array.isArray(v.myWords)?v.myWords.filter(w=>
    w&&typeof w.id==='string'&&typeof w.en==='string'&&typeof w.ja==='string'
@@ -473,6 +511,10 @@ function syncSettings(){
  $('autoAdvanceWrong').checked=prefs.autoAdvanceWrong;
  $('hpEnabled').checked=prefs.hpEnabled;
  $('initialHp').value=String(prefs.initialHp);
+ $('timeLimitEnabled').checked=prefs.timeLimitEnabled;
+ $('timeLimitSeconds').value=String(prefs.timeLimitSeconds);
+ $('wordSort').value=prefs.wordSort;
+ $('showJapanese').checked=prefs.showJapanese;
 
  const count=getPool().length;
  $('scopeNote').textContent=`出題可能な単語：${count}語`;
@@ -505,8 +547,53 @@ function clearAdvanceTimer(){
  }
 }
 
+function clearQuestionTimer(){
+ if(timerInterval!==null){
+  clearInterval(timerInterval);
+  timerInterval=null;
+ }
+}
+
+function updateTimerDisplay(){
+ if(!prefs.timeLimitEnabled){
+  $('timerDisplay').classList.add('hidden');
+  return;
+ }
+ $('timerDisplay').classList.remove('hidden');
+ $('timerDisplay').textContent=`⏱ ${timerRemaining}秒`;
+ $('timerDisplay').classList.toggle('expiring',timerRemaining<=3);
+}
+
+function startQuestionTimer(){
+ clearQuestionTimer();
+
+ if(!prefs.timeLimitEnabled){
+  $('timerDisplay').classList.add('hidden');
+  return;
+ }
+
+ timerRemaining=prefs.timeLimitSeconds;
+ updateTimerDisplay();
+
+ timerInterval=setInterval(()=>{
+  if(answered){
+   clearQuestionTimer();
+   return;
+  }
+
+  timerRemaining--;
+  updateTimerDisplay();
+
+  if(timerRemaining<=0){
+   clearQuestionTimer();
+   handleTimeout();
+  }
+ },1000);
+}
+
 function start(){
  clearAdvanceTimer();
+ clearQuestionTimer();
 
  prefs.mode=$('mode').value;
  prefs.scope=$('scope').value;
@@ -514,12 +601,19 @@ function start(){
  prefs.autoAdvanceCorrect=$('autoAdvanceCorrect').checked;
  prefs.autoAdvanceWrong=$('autoAdvanceWrong').checked;
  prefs.hpEnabled=$('hpEnabled').checked;
+ prefs.timeLimitEnabled=$('timeLimitEnabled').checked;
 
  const requestedHp=Math.trunc(Number($('initialHp').value));
  if(!Number.isFinite(requestedHp)||requestedHp<1||requestedHp>5){
   alert('初期HPは1〜5の整数で入力してください');return;
  }
  prefs.initialHp=requestedHp;
+
+ const requestedTime=Math.trunc(Number($('timeLimitSeconds').value));
+ if(!Number.isFinite(requestedTime)||requestedTime<1||requestedTime>60){
+  alert('制限時間は1〜60秒の整数で入力してください');return;
+ }
+ prefs.timeLimitSeconds=requestedTime;
 
  const pool=getPool();
  if(!pool.length){
@@ -563,6 +657,7 @@ function updateHpDisplay(){
 
 function render(){
  clearAdvanceTimer();
+ clearQuestionTimer();
  answered=false;
  currentKey=order[pos];
  const item=getItem(currentKey);
@@ -615,6 +710,8 @@ function render(){
 
  $('accuracy').textContent=pos?
   `正答率 ${Math.round(score/Math.max(1,results.length)*100)}%`:'正答率 —';
+
+ startQuestionTimer();
 }
 
 function updateWeakButton(){
@@ -648,6 +745,7 @@ $('weakToggle').onclick=()=>{
 
 function advance(){
  clearAdvanceTimer();
+ clearQuestionTimer();
  if(hp===0&&prefs.hpEnabled){
   finish(true);
   return;
@@ -660,10 +758,22 @@ function advance(){
  }
 }
 
-function choose(label,correct,button,item){
+function handleTimeout(){
+ if(answered)return;
+
+ const item=getItem(currentKey);
+ if(!item)return;
+
+ const correct=prefs.mode==='en-ja'?item[1]:item[0];
+ choose(null,correct,null,item,true);
+}
+
+function choose(label,correct,button,item,timedOut=false){
  if(answered)return;
  answered=true;
- const ok=label===correct;
+ clearQuestionTimer();
+
+ const ok=!timedOut&&label===correct;
 
  if(!prefs.seen.includes(currentKey)){
   prefs.seen.push(currentKey);
@@ -682,20 +792,23 @@ function choose(label,correct,button,item){
  updateWeak();
 
  results.push({
-  key:currentKey,word:item[0],meaning:item[1],ok,chosen:label
+  key:currentKey,word:item[0],meaning:item[1],ok,
+  chosen:timedOut?'時間切れ':label
  });
 
  [...$('answers').children].forEach(b=>{
   b.disabled=true;
   if(b.lastChild.textContent===correct)b.classList.add('correct');
  });
- if(!ok)button.classList.add('wrong');
+ if(!ok&&button)button.classList.add('wrong');
 
  $('answerMark').textContent=ok?'⭕️':'❌';
  $('answerMark').className='answer-mark '+(ok?'good':'bad');
 
  $('feedback').className='feedback '+(ok?'good':'bad');
- $('feedback').textContent=ok?'正解です':'不正解です　正解：'+correct;
+ $('feedback').textContent=timedOut?
+  '時間切れです　正解：'+correct:
+  ok?'正解です':'不正解です　正解：'+correct;
 
  updateHpDisplay();
  updateWeakButton();
@@ -704,8 +817,8 @@ function choose(label,correct,button,item){
  $('scoreLive').textContent=`正解 ${score}`;
  $('accuracy').textContent=`正答率 ${Math.round(score/results.length*100)}%`;
 
- const shouldAutoAdvance=ok?
-  prefs.autoAdvanceCorrect:prefs.autoAdvanceWrong;
+ const shouldAutoAdvance=timedOut?true:
+  ok?prefs.autoAdvanceCorrect:prefs.autoAdvanceWrong;
 
  if(shouldAutoAdvance){
   $('next').classList.add('hidden');
@@ -729,6 +842,7 @@ $('next').onclick=()=>{
 
 function finish(hpEnded=false){
  clearAdvanceTimer();
+ clearQuestionTimer();
  showScreen('result');
 
  const total=results.length;
@@ -752,7 +866,8 @@ function finish(hpEnded=false){
   s.textContent=(r.ok?'正解 ':'不正解 ')+r.word+' — '+r.meaning+
    (prefs.weak.includes(r.key)?' ★':'');
   const p=document.createElement('p');
-  p.textContent=r.ok?'正解です':'あなたの回答：'+r.chosen;
+  p.textContent=r.ok?'正解です':
+   r.chosen==='時間切れ'?'時間切れです':'あなたの回答：'+r.chosen;
   d.append(s,p);
   $('reviewList').appendChild(d);
  });
@@ -760,6 +875,7 @@ function finish(hpEnded=false){
 
 function interruptQuiz(){
  clearAdvanceTimer();
+ clearQuestionTimer();
  order=[];
  results=[];
  pos=0;
@@ -768,6 +884,7 @@ function interruptQuiz(){
  answered=false;
  hp=3;
  hpMax=3;
+ timerRemaining=0;
 
  $('answers').innerHTML='';
  $('feedback').className='feedback hidden';
@@ -775,6 +892,7 @@ function interruptQuiz(){
  $('answerMark').textContent='';
  $('next').classList.add('hidden');
  $('autoNote').classList.add('hidden');
+ $('timerDisplay').classList.add('hidden');
  $('fill').style.width='0%';
  showScreen('home');
 }
@@ -829,6 +947,23 @@ $('initialHp').onchange=()=>{
  savePrefs();
 };
 
+$('timeLimitEnabled').onchange=()=>{
+ prefs.timeLimitEnabled=$('timeLimitEnabled').checked;
+ savePrefs();
+};
+
+$('timeLimitSeconds').onchange=()=>{
+ const value=Math.trunc(Number($('timeLimitSeconds').value));
+ if(!Number.isFinite(value)||value<1||value>60){
+  alert('制限時間は1〜60秒の整数で入力してください');
+  $('timeLimitSeconds').value=String(prefs.timeLimitSeconds);
+  return;
+ }
+ prefs.timeLimitSeconds=value;
+ $('timeLimitSeconds').value=String(value);
+ savePrefs();
+};
+
 $('startButton').onclick=start;
 $('retry').onclick=start;
 $('openSettings').onclick=()=>{
@@ -849,6 +984,12 @@ function getListItems(){
 
  if(wordListStatus!=='all'){
   items=items.filter(w=>getStatus(w.key)===wordListStatus);
+ }
+
+ if(prefs.wordSort==='az'){
+  items.sort((a,b)=>a.en.localeCompare(b.en,'en',{sensitivity:'base'}));
+ }else if(prefs.wordSort==='reverse'){
+  items.reverse();
  }
 
  return items;
@@ -881,6 +1022,7 @@ function renderWordList(){
 
   const ja=document.createElement('small');
   ja.textContent=w.ja;
+  ja.classList.toggle('hidden',!prefs.showJapanese);
 
   const badge=document.createElement('span');
   badge.className='word-status status-'+status;
@@ -980,6 +1122,9 @@ function showWordList(){
  $('showWeakWords').classList.remove('active');
  $('showUnseenWords').classList.remove('active');
 
+ $('wordSort').value=prefs.wordSort;
+ $('showJapanese').checked=prefs.showJapanese;
+
  $('addForm').classList.add('hidden');
 
  renderWordList();
@@ -998,6 +1143,18 @@ $('showAllStatuses').onclick=()=>setListStatus('all');
 $('showOkWords').onclick=()=>setListStatus('ok');
 $('showWeakWords').onclick=()=>setListStatus('weak');
 $('showUnseenWords').onclick=()=>setListStatus('unseen');
+
+$('wordSort').onchange=()=>{
+ prefs.wordSort=$('wordSort').value;
+ savePrefs();
+ renderWordList();
+};
+
+$('showJapanese').onchange=()=>{
+ prefs.showJapanese=$('showJapanese').checked;
+ savePrefs();
+ renderWordList();
+};
 
 function resetEdit(){
  editingId=null;
@@ -1083,7 +1240,11 @@ function createSaveCode(){
    autoAdvanceCorrect:prefs.autoAdvanceCorrect,
    autoAdvanceWrong:prefs.autoAdvanceWrong,
    hpEnabled:prefs.hpEnabled,
-   initialHp:prefs.initialHp
+   initialHp:prefs.initialHp,
+   timeLimitEnabled:prefs.timeLimitEnabled,
+   timeLimitSeconds:prefs.timeLimitSeconds,
+   wordSort:prefs.wordSort,
+   showJapanese:prefs.showJapanese
   }
  };
 
@@ -1133,7 +1294,8 @@ $('importCode').onclick=()=>{
  const d=backup.data;
  const validKey=k=>
   (Number.isInteger(k)&&k>=0&&k<data.length)||
-  (typeof k==='string'&&k.startsWith('my:')&&d.myWords.some(w=>'my:'+w.id===k));
+  (typeof k==='string'&&k.startsWith('my:')&&
+   Array.isArray(d.myWords)&&d.myWords.some(w=>'my:'+w.id===k));
 
  if(!Array.isArray(d.myWords)||!Array.isArray(d.weak)||
  !d.myWords.every(w=>
@@ -1149,7 +1311,11 @@ $('importCode').onclick=()=>{
  (d.autoAdvanceCorrect!==undefined&&typeof d.autoAdvanceCorrect!=='boolean')||
  (d.autoAdvanceWrong!==undefined&&typeof d.autoAdvanceWrong!=='boolean')||
  (d.hpEnabled!==undefined&&typeof d.hpEnabled!=='boolean')||
- (d.initialHp!==undefined&&(!Number.isInteger(d.initialHp)||d.initialHp<1||d.initialHp>5))
+ (d.initialHp!==undefined&&(!Number.isInteger(d.initialHp)||d.initialHp<1||d.initialHp>5))||
+ (d.timeLimitEnabled!==undefined&&typeof d.timeLimitEnabled!=='boolean')||
+ (d.timeLimitSeconds!==undefined&&(!Number.isInteger(d.timeLimitSeconds)||d.timeLimitSeconds<1||d.timeLimitSeconds>60))||
+ (d.wordSort!==undefined&&!['added','az','reverse'].includes(d.wordSort))||
+ (d.showJapanese!==undefined&&typeof d.showJapanese!=='boolean')
  ){
   alert('セーブコードの内容に問題があります');return;
  }
@@ -1169,7 +1335,11 @@ $('importCode').onclick=()=>{
   autoAdvanceWrong:typeof d.autoAdvanceWrong==='boolean'?
    d.autoAdvanceWrong:false,
   hpEnabled:d.hpEnabled===true,
-  initialHp:d.initialHp||3
+  initialHp:d.initialHp||3,
+  timeLimitEnabled:d.timeLimitEnabled===true,
+  timeLimitSeconds:d.timeLimitSeconds||10,
+  wordSort:d.wordSort||'added',
+  showJapanese:typeof d.showJapanese==='boolean'?d.showJapanese:true
  };
 
  prefs.weak.forEach(k=>{
