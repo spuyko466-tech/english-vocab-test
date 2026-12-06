@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -149,7 +150,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 
   <label for="questionCount">1回あたりの問題数</label>
-  <input id="questionCount" type="number" min="1" max="1000" value="20">
+  <input id="questionCount" type="number" min="1" max="1000" value="10">
  </div>
 
  <div class="settings-section">
@@ -163,10 +164,8 @@ button:disabled{opacity:.45;cursor:default}
   <h2>HP設定</h2>
   <label class="checkline"><input type="checkbox" id="hpEnabled"> HP機能を有効にする</label>
   <label for="initialHp">初期HP</label>
-  <input id="initialHp" type="number" inputmode="numeric" min="1" max="10" value="3">
-  <p class="form-note">初期HPは1〜10で設定できます<br>実際の最大HPは「問題数−1」と「10」の小さい方です（最低1）</p>
+  <input id="initialHp" type="number" inputmode="numeric" min="1" max="5" value="3">
   <p class="form-note">不正解のたびにHPが1減り、0になるとテスト終了です</p>
-  <p class="form-note">失ったHPは🖤、残っているHPは❤️で表示します</p>
  </div>
 
  <div class="settings-section">
@@ -197,7 +196,7 @@ button:disabled{opacity:.45;cursor:default}
   <button id="showMyWords">マイ単語帳</button>
  </div>
 
- <div id="statusTools" class="hidden">
+ <div id="statusTools">
   <div class="filter-heading">ステータス</div>
   <div class="wordlist-tools status-tools">
    <button id="showAllStatuses" class="active">すべて</button>
@@ -350,7 +349,7 @@ const OLD_STORAGE='englishVocabTestDataV2';
 const COOKIE='englishVocabTestPrefs';
 
 let prefs={
- mode:'en-ja',count:20,weak:[],seen:[],scope:'exam',
+ mode:'en-ja',count:10,weak:[],seen:[],scope:'exam',
  myWords:[],statusFilter:'all',
  autoAdvanceCorrect:true,autoAdvanceWrong:false,
  hpEnabled:false,initialHp:3
@@ -387,7 +386,7 @@ function loadPrefs(){
 
  if(v&&typeof v==='object'){
   prefs.mode=v.mode==='ja-en'?'ja-en':'en-ja';
-  prefs.count=Number.isInteger(Number(v.count))&&Number(v.count)>0?Number(v.count):20;
+  prefs.count=Number.isInteger(Number(v.count))&&Number(v.count)>0?Number(v.count):10;
   prefs.scope=['exam','all','my'].includes(v.scope)?v.scope:'exam';
 
   prefs.statusFilter=['all','unseen','weak','ok'].includes(v.statusFilter)?
@@ -400,7 +399,7 @@ function loadPrefs(){
 
   prefs.hpEnabled=v.hpEnabled===true;
   prefs.initialHp=Number.isInteger(Number(v.initialHp))&&Number(v.initialHp)>=1?
-   Math.min(10,Number(v.initialHp)):3;
+   Math.min(5,Number(v.initialHp)):3;
 
   prefs.myWords=Array.isArray(v.myWords)?v.myWords.filter(w=>
    w&&typeof w.id==='string'&&typeof w.en==='string'&&typeof w.ja==='string'
@@ -517,8 +516,8 @@ function start(){
  prefs.hpEnabled=$('hpEnabled').checked;
 
  const requestedHp=Math.trunc(Number($('initialHp').value));
- if(!Number.isFinite(requestedHp)||requestedHp<1||requestedHp>10){
-  alert('初期HPは1〜10の整数で入力してください');return;
+ if(!Number.isFinite(requestedHp)||requestedHp<1||requestedHp>5){
+  alert('初期HPは1〜5の整数で入力してください');return;
  }
  prefs.initialHp=requestedHp;
 
@@ -539,7 +538,7 @@ function start(){
  order=shuffle(pool).slice(0,prefs.count);
  pos=0;score=0;results=[];currentKey=null;
 
- hpMax=Math.max(1,Math.min(prefs.initialHp,order.length-1,10));
+ hpMax=Math.max(1,Math.min(prefs.initialHp,order.length-1,5));
  hp=hpMax;
 
  showScreen('quiz');
@@ -820,8 +819,8 @@ $('hpEnabled').onchange=()=>{
 
 $('initialHp').onchange=()=>{
  const value=Math.trunc(Number($('initialHp').value));
- if(!Number.isFinite(value)||value<1||value>10){
-  alert('初期HPは1〜10の整数で入力してください');
+ if(!Number.isFinite(value)||value<1||value>5){
+  alert('初期HPは1〜5の整数で入力してください');
   $('initialHp').value=String(prefs.initialHp);
   return;
  }
@@ -845,11 +844,9 @@ function getListItems(){
   key:'my:'+w.id,en:w.en,ja:w.ja,type:'my',id:w.id
  })));
 
- // 先にカテゴリで絞り込む
  if(wordListScope==='exam')items=items.filter(w=>w.type==='exam');
  if(wordListScope==='my')items=items.filter(w=>w.type==='my');
 
- // 次にステータスで絞り込む
  if(wordListStatus!=='all'){
   items=items.filter(w=>getStatus(w.key)===wordListStatus);
  }
@@ -935,7 +932,6 @@ function setListScope(scope){
  wordListScope=scope;
  wordListStatus='all';
 
- // カテゴリの選択状態
  const categoryIds={
   all:'showAllWords',
   exam:'showExamWords',
@@ -946,13 +942,8 @@ function setListScope(scope){
   $(id).classList.toggle('active',key===scope);
  });
 
- // ステータス欄を表示
- $('statusTools').classList.remove('hidden');
-
- // ステータスは「すべて」に戻す
  setListStatus('all');
 
- // マイ単語帳を選んだ場合のみ追加フォームを表示
  $('addForm').classList.toggle('hidden',scope!=='my');
 
  renderWordList();
@@ -979,9 +970,6 @@ function showWordList(){
  $('wordSearch').value='';
  wordListScope='all';
  wordListStatus='all';
-
- // 初期状態はカテゴリだけを表示
- $('statusTools').classList.add('hidden');
 
  $('showAllWords').classList.add('active');
  $('showExamWords').classList.remove('active');
@@ -1161,7 +1149,7 @@ $('importCode').onclick=()=>{
  (d.autoAdvanceCorrect!==undefined&&typeof d.autoAdvanceCorrect!=='boolean')||
  (d.autoAdvanceWrong!==undefined&&typeof d.autoAdvanceWrong!=='boolean')||
  (d.hpEnabled!==undefined&&typeof d.hpEnabled!=='boolean')||
- (d.initialHp!==undefined&&(!Number.isInteger(d.initialHp)||d.initialHp<1||d.initialHp>10))
+ (d.initialHp!==undefined&&(!Number.isInteger(d.initialHp)||d.initialHp<1||d.initialHp>5))
  ){
   alert('セーブコードの内容に問題があります');return;
  }
