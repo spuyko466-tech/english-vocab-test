@@ -912,11 +912,10 @@ function interruptQuiz(){
  showScreen('home');
 }
 
-$('interruptButton').addEventListener('click',function(e){
- e.preventDefault();
+$('interruptButton').onclick=()=>{
  interruptQuiz();
-});
-
+};
+ 
 $('mode').onchange=()=>{
  prefs.mode=$('mode').value;savePrefs();
 };
