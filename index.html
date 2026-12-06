@@ -45,6 +45,8 @@ button:disabled{opacity:.45;cursor:default}
 .wordlist-option{background:#f5f4ff;border-radius:12px;padding:12px;margin-top:12px}
 .wordlist-option label{display:block;font-weight:700;margin-bottom:7px}
 .wordlist-option .checkline{margin:12px 0 0}
+.reverse-sort-button{width:100%;padding:11px;margin-top:9px;background:white;border:1px solid #dfe2eb;border-radius:10px;font-weight:700;color:var(--ink)}
+.reverse-sort-button.active{background:#eeeaff;border-color:var(--accent);color:var(--accent)}
 .wordlist{margin-top:15px}
 .word-row{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid #eceef3}
 .word-text{flex:1;min-width:0}
@@ -126,7 +128,6 @@ button:disabled{opacity:.45;cursor:default}
 
  <div class="settings-section">
   <h2>出題設定</h2>
-
   <label for="mode">出題モード</label>
   <select id="mode">
    <option value="en-ja">英 → 日</option>
@@ -224,8 +225,10 @@ button:disabled{opacity:.45;cursor:default}
   <select id="wordSort" class="wordlist-select">
    <option value="added">追加順</option>
    <option value="az">A→Z順</option>
-   <option value="reverse">逆順</option>
   </select>
+
+  <button type="button" id="reverseSortButton" class="reverse-sort-button">↕ 並び順を反転</button>
+
   <label class="checkline"><input type="checkbox" id="showJapanese" checked> 日本語を表示する</label>
  </div>
 
@@ -380,7 +383,7 @@ let prefs={
  autoAdvanceCorrect:true,autoAdvanceWrong:false,
  hpEnabled:false,initialHp:3,
  timeLimitEnabled:false,timeLimitSeconds:10,
- wordSort:'added',showJapanese:true
+ wordSort:'added',wordSortReversed:false,showJapanese:true
 };
 
 let order=[],pos=0,score=0,results=[],currentKey=null,answered=false;
@@ -435,8 +438,11 @@ function loadPrefs(){
    Number(v.timeLimitSeconds)>=1&&Number(v.timeLimitSeconds)<=60?
    Number(v.timeLimitSeconds):10;
 
-  prefs.wordSort=['added','az','reverse'].includes(v.wordSort)?
-   v.wordSort:'added';
+  // 以前の「逆順」設定も引き継ぐ
+  prefs.wordSort=v.wordSort==='az'?'az':'added';
+  prefs.wordSortReversed=typeof v.wordSortReversed==='boolean'?
+   v.wordSortReversed:v.wordSort==='reverse';
+
   prefs.showJapanese=typeof v.showJapanese==='boolean'?v.showJapanese:true;
 
   prefs.myWords=Array.isArray(v.myWords)?v.myWords.filter(w=>
@@ -514,6 +520,9 @@ function syncSettings(){
  $('timeLimitEnabled').checked=prefs.timeLimitEnabled;
  $('timeLimitSeconds').value=String(prefs.timeLimitSeconds);
  $('wordSort').value=prefs.wordSort;
+ $('reverseSortButton').classList.toggle('active',prefs.wordSortReversed);
+ $('reverseSortButton').textContent=prefs.wordSortReversed?
+  '↕ 逆順を解除':'↕ 並び順を反転';
  $('showJapanese').checked=prefs.showJapanese;
 
  const count=getPool().length;
@@ -986,9 +995,13 @@ function getListItems(){
   items=items.filter(w=>getStatus(w.key)===wordListStatus);
  }
 
+ // まず通常の並び順を決める
  if(prefs.wordSort==='az'){
   items.sort((a,b)=>a.en.localeCompare(b.en,'en',{sensitivity:'base'}));
- }else if(prefs.wordSort==='reverse'){
+ }
+
+ // その後、反転設定が有効なら配列を逆順にする
+ if(prefs.wordSortReversed){
   items.reverse();
  }
 
@@ -1123,6 +1136,9 @@ function showWordList(){
  $('showUnseenWords').classList.remove('active');
 
  $('wordSort').value=prefs.wordSort;
+ $('reverseSortButton').classList.toggle('active',prefs.wordSortReversed);
+ $('reverseSortButton').textContent=prefs.wordSortReversed?
+  '↕ 逆順を解除':'↕ 並び順を反転';
  $('showJapanese').checked=prefs.showJapanese;
 
  $('addForm').classList.add('hidden');
@@ -1147,6 +1163,18 @@ $('showUnseenWords').onclick=()=>setListStatus('unseen');
 $('wordSort').onchange=()=>{
  prefs.wordSort=$('wordSort').value;
  savePrefs();
+ renderWordList();
+};
+
+// 並び順の反転ボタン
+$('reverseSortButton').onclick=()=>{
+ prefs.wordSortReversed=!prefs.wordSortReversed;
+ savePrefs();
+
+ $('reverseSortButton').classList.toggle('active',prefs.wordSortReversed);
+ $('reverseSortButton').textContent=prefs.wordSortReversed?
+  '↕ 逆順を解除':'↕ 並び順を反転';
+
  renderWordList();
 };
 
@@ -1244,6 +1272,7 @@ function createSaveCode(){
    timeLimitEnabled:prefs.timeLimitEnabled,
    timeLimitSeconds:prefs.timeLimitSeconds,
    wordSort:prefs.wordSort,
+   wordSortReversed:prefs.wordSortReversed,
    showJapanese:prefs.showJapanese
   }
  };
@@ -1315,6 +1344,7 @@ $('importCode').onclick=()=>{
  (d.timeLimitEnabled!==undefined&&typeof d.timeLimitEnabled!=='boolean')||
  (d.timeLimitSeconds!==undefined&&(!Number.isInteger(d.timeLimitSeconds)||d.timeLimitSeconds<1||d.timeLimitSeconds>60))||
  (d.wordSort!==undefined&&!['added','az','reverse'].includes(d.wordSort))||
+ (d.wordSortReversed!==undefined&&typeof d.wordSortReversed!=='boolean')||
  (d.showJapanese!==undefined&&typeof d.showJapanese!=='boolean')
  ){
   alert('セーブコードの内容に問題があります');return;
@@ -1338,7 +1368,9 @@ $('importCode').onclick=()=>{
   initialHp:d.initialHp||3,
   timeLimitEnabled:d.timeLimitEnabled===true,
   timeLimitSeconds:d.timeLimitSeconds||10,
-  wordSort:d.wordSort||'added',
+  wordSort:d.wordSort==='az'?'az':'added',
+  wordSortReversed:typeof d.wordSortReversed==='boolean'?
+   d.wordSortReversed:d.wordSort==='reverse',
   showJapanese:typeof d.showJapanese==='boolean'?d.showJapanese:true
  };
 
