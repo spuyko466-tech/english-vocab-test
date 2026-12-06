@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -171,7 +172,7 @@ button:disabled{opacity:.45;cursor:default}
   <label class="checkline"><input type="checkbox" id="timeLimitEnabled"> 制限時間を有効にする</label>
   <label for="timeLimitSeconds">1問あたりの制限時間（秒）</label>
   <input id="timeLimitSeconds" type="number" inputmode="numeric" min="1" max="60" value="10">
-  <p class="form-note">制限時間を過ぎると不正解として扱われ、自動的に次の問題へ進みます</p>
+  <p class="form-note">制限時間を過ぎると不正解として扱われ、不正解時の自動遷移設定に従います</p>
  </div>
 
  <div class="settings-section">
@@ -438,7 +439,6 @@ function loadPrefs(){
    Number(v.timeLimitSeconds)>=1&&Number(v.timeLimitSeconds)<=60?
    Number(v.timeLimitSeconds):10;
 
-  // 以前の「逆順」設定も引き継ぐ
   prefs.wordSort=v.wordSort==='az'?'az':'added';
   prefs.wordSortReversed=typeof v.wordSortReversed==='boolean'?
    v.wordSortReversed:v.wordSort==='reverse';
@@ -826,8 +826,9 @@ function choose(label,correct,button,item,timedOut=false){
  $('scoreLive').textContent=`正解 ${score}`;
  $('accuracy').textContent=`正答率 ${Math.round(score/results.length*100)}%`;
 
- const shouldAutoAdvance=timedOut?true:
-  ok?prefs.autoAdvanceCorrect:prefs.autoAdvanceWrong;
+ // 時間切れも不正解として扱い、不正解時の設定を適用
+ const shouldAutoAdvance=ok?
+  prefs.autoAdvanceCorrect:prefs.autoAdvanceWrong;
 
  if(shouldAutoAdvance){
   $('next').classList.add('hidden');
@@ -883,6 +884,11 @@ function finish(hpEnded=false){
 }
 
 function interruptQuiz(){
+ // 中断前に確認し、キャンセルならテストを続ける
+ if(!confirm('テストを中断してホームに戻りますか？\n現在の進行状況は失われます')){
+  return;
+ }
+
  clearAdvanceTimer();
  clearQuestionTimer();
  order=[];
@@ -995,12 +1001,10 @@ function getListItems(){
   items=items.filter(w=>getStatus(w.key)===wordListStatus);
  }
 
- // まず通常の並び順を決める
  if(prefs.wordSort==='az'){
   items.sort((a,b)=>a.en.localeCompare(b.en,'en',{sensitivity:'base'}));
  }
 
- // その後、反転設定が有効なら配列を逆順にする
  if(prefs.wordSortReversed){
   items.reverse();
  }
@@ -1166,7 +1170,6 @@ $('wordSort').onchange=()=>{
  renderWordList();
 };
 
-// 並び順の反転ボタン
 $('reverseSortButton').onclick=()=>{
  prefs.wordSortReversed=!prefs.wordSortReversed;
  savePrefs();
